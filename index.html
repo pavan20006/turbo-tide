@@ -81,6 +81,45 @@ function center(d){
  let k=Math.min(1,z/120)
  return C+F*360/(d+8)*(k*(bend(z+d)-bend(z)-d*(bend(z+1)-bend(z)))/(1+d/160)-x)}
 const H=176
+const pads=[0,-1,1,0,1,-1,0,-1,1,0,1,-1,0].map((lane,i)=>({lane,x:lane*3.05,z:65+245*i}))
+let burst=0,nextPad=0
+function padGuide(){
+ const p=pads[nextPad]
+ if(burst>0)return 'BOOST  '+burst.toFixed(1)+' s'
+ if(!p||p.z-z>150)return ''
+ return 'BOOST  '+['LEFT','CENTER','RIGHT'][p.lane+1]+'  '+Math.max(0,Math.ceil(p.z-z))+' m'
+}
+function drawPad(){
+ const p=pads[nextPad]
+ if(!p||mode==='menu'||p.z-z>160)return
+ const d=p.z-z
+ function point(side,along){
+  let depth=Math.max(-4,d+along),scale=360*F/(depth+8)
+  return [center(depth)+(p.x+side)*scale,H+960/(depth+8)]
+ }
+ function strip(w,near,far,color){
+  poly(color,...point(-w,near),...point(w,near),...point(w,far),...point(-w,far))
+ }
+ ctx.save()
+ ctx.shadowColor='#00edff';ctx.shadowBlur=9*D
+ strip(1.35,0,11,'#5cffff')
+ ctx.shadowBlur=0
+ strip(1.26,.18,10.75,'#005686')
+ strip(1.16,.3,10.6,'#008fb9')
+ for(let j=0;j<3;j++){
+  let y=.45+3.35*j
+  poly('#efffff',...point(-1.06,y),...point(0,y+1.55),...point(1.06,y),...point(1.06,y+1.29),...point(0,y+2.95),...point(-1.06,y+1.29))
+ }
+ ctx.restore()
+}
+function collectPad(){
+ const p=pads[nextPad]
+ if(!p||z<p.z)return
+ if(z<=p.z+11&&abs(x-p.x)<=1.45&&!keys.ArrowDown){
+  nextPad++;burst=1.6;boost=true
+  v=Math.min(96,v+23);n=Math.min(1,n+.25)
+ }else if(z>p.z+11)nextPad++
+}
 function drawRoad(){
  let pan=(bend(z+1)-bend(z))*62*F*Math.min(1,z/90),w=Math.max(W*1.2,575),h=w*sea.height/sea.width
  ctx.fillStyle="#345c66";ctx.fillRect(0,0,W,400);ctx.drawImage(sea,C-w/2-pan,H-h*.698,w,h)
@@ -163,6 +202,7 @@ function car(a,b,f,id){
  ctx.restore()}
 function draw(){
  drawRoad()
+ drawPad()
  for(let o of cars.slice().sort((a,b)=>b.z-a.z)){
  let d=o.z-z;if(d<-4||d>430)continue
  let f=8/(d+8);car(center(d)+45*f*o.x*F,H+120*f,f*F,o.i)}
@@ -190,7 +230,7 @@ function begin(){
 engine()
 if(mode==='pause'){state('race');return}
 if(mode==='race'||mode==='count')return
-z=x=v=t=hit=steer=0;n=1;boost=false;count=3
+nextPad=burst=z=x=v=t=hit=steer=0;n=1;boost=false;count=3
 cars=['#39caff','#ffd034','#48ebb6','#aa77ff','#ff8941','#61a3ff','#fffdea'].map((color,i)=>({color,x:i%2?2.65:-2.65,z:9+i*10,speed:44+i*2.5,i}))
 state('count')}
 $('start').onclick=begin
@@ -215,15 +255,17 @@ count-=dt;$('msg').textContent=Math.ceil(count)
 if(count<=0){state('race');v=14} }
 if(mode==='race'){
 t+=dt;hit-=dt
-boost=keys.Space&&n>0&&v>5&&!keys.ArrowDown
-n=Math.max(0,n-(boost?dt/6:0))
+burst=keys.ArrowDown?0:Math.max(0,burst-dt)
+boost=burst>0||keys.Space&&n>0&&v>5&&!keys.ArrowDown
+n=Math.max(0,n-(boost&&!burst?dt/6:0))
 let off=abs(x)>4.15
-v=Math.max(0,Math.min(boost?90:Math.max(66,v-17*dt),v+dt*(keys.ArrowDown?-38:boost?27:keys.ArrowUp?13:-6)))
+v=Math.max(0,Math.min(burst?96:boost?90:Math.max(66,v-17*dt),v+dt*(keys.ArrowDown?-38:boost?27:keys.ArrowUp?13:-6)))
 if(off&&v>27)v-=dt*35
 steer+=((+!!keys.ArrowRight- +!!keys.ArrowLeft)-steer)*Math.min(1,dt*9)
 let curve=bend(z+1)+bend(z-1)-2*bend(z)
 x=Math.max(-5.1,Math.min(5.1,x+dt*(steer*8*Math.min(1,v/18)-curve*v*v*.075*Math.min(1,z/120))))
 z+=dt*v
+collectPad()
 for(let o of cars){
 o.z+=dt*Math.min(14+t*11,o.speed+2*sin(t+o.i))
 o.x=(o.i%2?1:-1)*(2.35+1.35*sin(t*.73+o.i*4))
@@ -231,10 +273,10 @@ if(hit<=0&&abs(o.z-z)<4&&abs(o.x-x)<2.12){
 hit=.65;v*=.69;x+=x>o.x?.95:-.95;o.z+=5}}
 $('msg').textContent=t<.8?'GO!':v===0?'▲ GAS':off?'OFF ROAD':''
 if(z>=3200){
-state('finish');boost=false
+state('finish');boost=false;burst=0
 let best=t;try{best=Math.min(t,Number(localStorage.tideTime)||Infinity);localStorage.tideTime=best}catch{}
 $('msg').innerHTML=(rank()===1?'YOU WIN!':'FINISH • '+rank()+'/8')+'<small>'+t.toFixed(2)+' s &nbsp; BEST '+best.toFixed(2)+' s</small>'}}
-if(mode!=='menu')$('hud').innerHTML=rank()+'/8 &nbsp; '+Math.round(v*3.6)+' <small style="display:inline">KM/H</small><small>'+Math.min(3.2,z/1000).toFixed(2)+' / 3.20 KM • '+t.toFixed(1)+' s</small><small>NITRO <progress max="1" value="'+n+'"></progress></small>'
+if(mode!=='menu')$('hud').innerHTML=rank()+'/8 &nbsp; '+Math.round(v*3.6)+' <small style="display:inline">KM/H</small><small>'+Math.min(3.2,z/1000).toFixed(2)+' / 3.20 KM • '+t.toFixed(1)+' s</small><small>NITRO <progress max="1" value="'+n+'"></progress></small><small style="color:#61faff">'+padGuide()+'</small>'
 if(audio){gain.gain.value=mode==='race'&&!mute?.095:0;osc.frequency.value=48+v*1.8+(v%20)*3}}
 function rank(){return 1+cars.filter(o=>o.z>z).length}
 let last=performance.now()

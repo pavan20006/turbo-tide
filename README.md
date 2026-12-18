@@ -16,3 +16,8 @@ The car accelerates automatically. Use the arrow keys or A and D to steer, and D
 ## Audio
 
 Use the slider on the menu or pause screen to set the volume. Tap the speaker to mute or restore sound during a race. The browser saves your settings when local storage is available.
+
+## Asset credits
+
+- [Generic V8 Engine Sound](https://opengameart.org/content/generic-v8-engine-sound) by DerMeehdrescher / Meehdrescher Studios. The acceleration and deceleration loops were converted to mono, filtered, and smoothed at their loop boundaries. These adapted audio samples are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). They are embedded as base64-encoded signed little-endian 16-bit PCM, 48 kHz, in the two motorLayer calls in index.html.
+- [Asphalt 02](https://polyhaven.com/a/asphalt_02) from Poly Haven, [CC0](https://creativecommons.org/publicdomain/zero/1.0/), with procedural tire wear and lighting.

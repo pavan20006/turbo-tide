@@ -65,10 +65,14 @@ footer{font-size:12px}
 #models{gap:5px}
 }
 @media(max-height:520px){.lobby:not(.showroom) main{top:62%;gap:6px}#models button{height:44px}}
+#mixer{position:absolute;right:0;top:calc(100% + 9px);display:flex;align-items:center;gap:8px;background:#071622db;padding:4px 12px;border:1px solid #ffffff40;border-radius:18px;color:white;font:bold 12px Arial}
+#volume{width:99px;accent-color:#ffbd2b;cursor:pointer;height:24px;margin:0}
+#level{width:31px;text-align:right}
+@media(max-width:480px){#volume{width:70px}#mixer{top:calc(100% + 4px);padding:1px 7px}}
 </style>
 <body class=lobby><canvas id=c></canvas><div id=poster></div><div id=models hidden></div>
 <div id=title>TURBO<span>TIDE</span></div><header id=info><div id=flag></div><div><b>PACIFIC SPRINT</b><small>3.2 KM • 8 DRIVERS</small></div></header>
-<nav><button id=pause hidden aria-label="Pause"></button><button id=sound aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M2 9H6L12 4V20L6 15H2Z"/><path id=waves fill=none stroke=currentColor stroke-width=2 d="M15 8Q19 12 15 16M18 5Q25 12 18 19"/></svg></button><button id=full aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 3H10V6H6V10H3ZM21 3H14V6H18V10H21ZM3 21H10V18H6V14H3ZM21 21H14V18H18V14H21Z"/></svg></button></nav>
+<nav><button id=pause hidden aria-label="Pause"></button><button id=sound aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M2 9H6L12 4V20L6 15H2Z"/><path id=waves fill=none stroke=currentColor stroke-width=2 d="M15 8Q19 12 15 16M18 5Q25 12 18 19"/></svg></button><button id=full aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 3H10V6H6V10H3ZM21 3H14V6H18V10H21ZM3 21H10V18H6V14H3ZM21 21H14V18H18V14H21Z"/></svg></button><label id=mixer><input id=volume aria-label="Game volume" type=range min=0 max=100 value=85><output for=volume id=level>85%</output></label></nav>
 <div id=hud hidden></div><div id=msg></div>
 <main id=menu><button id=start>START RACE &nbsp;❯❯</button><button id=garage>GARAGE</button></main>
 <footer id=help><span><kbd>←</kbd><kbd>→</kbd> Steer</span><span><kbd>X</kbd> + steer to drift</span><span><kbd>↓</kbd> Brake</span><span><kbd>Space</kbd> Nitro · Double tap for overdrive</span></footer>
@@ -140,7 +144,7 @@ function collectPad(){
  const p=pads[nextPad]
  if(!p||z<p.z)return
  if(z<=p.z+11&&abs(x-p.x)<=1.45&&!keys.ArrowDown){
-  nextPad++;burst=1.6;boost=true
+  fx("triangle",390,1450,.52,.35);nextPad++;burst=1.6;boost=true
   v=Math.min(96,v+23);n=Math.min(1,n+.25)
  }else if(z>p.z+11)nextPad++
 }
@@ -256,7 +260,7 @@ selectBuild(choice)
 function tap(k){
  if(k!=='Space'||mode!=='race'||keys.ArrowDown)return
  if(t-lastTap<.38&&n>=.48&&over<=0){
-  over=2.1;n-=.48;lastTap=-2
+  fx('sine',85,540,.68,.46);fx('noise',300,5500,1.4,.9);over=2.1;n-=.48;lastTap=-2
  }else lastTap=t
 }
 const ramps=[0,1,-1,0,1,-1].map((lane,i)=>({z:190+490*i,x:lane*2.95,lane}))
@@ -280,7 +284,7 @@ function launch(){
  const p=ramps[ramp]
  if(!p||z<p.z)return
  if(abs(x-p.x)<1.55&&v>28&&z<p.z+18){
-  air=1.38;jumps++;n=Math.min(1,n+.3);ramp++
+  fx('noise',650,3400,.96,.7);air=1.38;jumps++;n=Math.min(1,n+.3);ramp++
  }else if(z>=p.z+18)ramp++
 }
 function effects(){
@@ -326,15 +330,109 @@ function draw(){
  effects()
  if(hit>.48)rect(0,0,W,400,'#ff333333')
 }
-let audio,osc,gain,mute=false
+let audio,master,bus,noise,motors,wind,tires,turbo,whine,mute=false,volume=85
+try{
+ const saved=JSON.parse(localStorage.tideAudio||'{}')
+ if(Number.isFinite(saved.volume))volume=Math.max(0,Math.min(100,saved.volume))
+ mute=saved.mute===true
+}catch{}
+function applyVolume(){
+ const quiet=mute||!volume
+ $('volume').value=quiet?0:volume
+ $('level').textContent=(quiet?0:volume)+'%'
+ $('waves').setAttribute('d',quiet?'M15 9L22 16M22 9L15 16':'M15 8Q19 12 15 16M18 5Q25 12 18 19')
+ $('sound').setAttribute('aria-label',quiet?'Unmute':'Mute')
+ if(master)master.gain.setTargetAtTime(quiet?0:volume/100,audio.currentTime,.009)
+ try{localStorage.tideAudio=JSON.stringify({mute,volume})}catch{}
+}
+$('volume').oninput=e=>{volume=+e.target.value;mute=false;applyVolume()}
+$('sound').onclick=()=>{if(!volume){volume=85;mute=false}else mute=!mute;applyVolume();if(audio)audio.resume()}
+applyVolume()
+
+// Filtered noise for wind, tires and short transients. All voices share one compressor.
+function voice(type,hz,q=1){
+ const level=audio.createGain()
+ level.gain.value=0;level.connect(bus)
+ let src,pitch
+ if(type==='noise'){
+  src=audio.createBufferSource();src.buffer=noise;src.loop=true
+  const filter=audio.createBiquadFilter()
+  filter.type='bandpass';filter.Q.value=q;pitch=filter.frequency
+  src.connect(filter).connect(level)
+ }else{
+  src=audio.createOscillator()
+  if(typeof type==='string')src.type=type
+  else src.setPeriodicWave(type)
+  pitch=src.frequency;src.connect(level)
+ }
+ pitch.value=hz
+ return {src,pitch,amp:level.gain}
+}
 function engine(){
-if(!audio&&window.AudioContext){
-audio=new AudioContext();osc=audio.createOscillator();gain=audio.createGain();osc.type='triangle';osc.connect(gain).connect(audio.destination);gain.gain.value=0;osc.start()}
-audio?.resume()}
-$('sound').onclick=()=>{mute=!mute;$('waves').setAttribute('d',mute?'M15 9L22 16M22 9L15 16':'M15 8Q19 12 15 16M18 5Q25 12 18 19')}
+ const AC=window.AudioContext||window.webkitAudioContext
+ if(!AC)return
+ if(audio){audio.resume();return}
+ audio=new AC()
+ bus=audio.createGain()
+ const comp=audio.createDynamicsCompressor()
+ comp.threshold.value=-13;comp.knee.value=8;comp.ratio.value=5
+ comp.attack.value=.003;comp.release.value=.14
+ master=audio.createGain()
+ bus.connect(comp).connect(master).connect(audio.destination)
+ noise=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate)
+ const samples=noise.getChannelData(0)
+ for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
+ const exhaust=audio.createPeriodicWave(new Float32Array(13),new Float32Array([0,.7,.48,.24,.65,.08,.23,.12,.29,.1,.06,.08,.14]))
+ motors=[voice(exhaust,60),voice(exhaust,61),voice('triangle',120)]
+ wind=voice('noise',400,.7);tires=voice('noise',1300,6)
+ turbo=voice('noise',2000,.9);whine=voice('sine',650)
+ for(const layer of [...motors,wind,tires,turbo,whine])layer.src.start()
+ applyVolume();audio.resume()
+}
+function fx(type,from,to,seconds,peak,delay=0){
+ if(!audio||mute||!volume)return
+ const {src,pitch,amp}=voice(type,from),start=audio.currentTime+delay,end=start+seconds
+ pitch.setValueAtTime(from,start);pitch.exponentialRampToValueAtTime(to,end)
+ amp.setValueAtTime(0,start);amp.linearRampToValueAtTime(peak,start+.012)
+ amp.exponentialRampToValueAtTime(.0001,end)
+ src.start(start);src.stop(end+.01)
+}
+function impact(power){
+ fx('sine',156,38,.49,.58*power)
+ fx('noise',2100,145,.36,.91*power)
+}
+let prevGear=0,wasAir=false,wasBoost=false,beat=0
+function mix(){
+ if(!audio)return
+ const racing=mode==='race',grid=mode==='count'
+ const gear=[21,34,48,64,83,101].filter(s=>v>=s).length
+ if(racing){
+  if(gear>prevGear)fx('noise',750,180,.15,.36)
+  if(wasAir&&!air)impact(.8)
+  if(boost&&!wasBoost)fx('noise',420,3900,.87,.82)
+ }
+ prevGear=gear;wasAir=!!air;wasBoost=boost
+ const rev=grid?64+39*sin(count*3.14)**4:Math.min(172,55+112*v/[22,35,49,65,84,103,118][gear])
+ const rpm=rev*(1+.011*sin(t*51)+.004*sin(t*113))*(air?1.08:1)
+ const level=grid?.57:racing?(air?.58:keys.ArrowDown?.68:1):0
+ function set(layer,pitch,amt){
+  layer.pitch.setTargetAtTime(pitch,audio.currentTime,.045)
+  layer.amp.setTargetAtTime(amt,audio.currentTime,.027)
+ }
+ set(motors[0],rpm,.46*level)
+ set(motors[1],rpm*.507,.32*level)
+ set(motors[2],rpm*2.013,.13*level)
+ set(wind,270+v*7,racing?v*.0025:0)
+ set(tires,1210+sin(t*30)*135,racing&&drift?.53:0)
+ set(turbo,1600+v*12,racing&&boost?.36:0)
+ set(whine,570+v*6+sin(t*23)*42,racing&&drift?.095:0)
+}
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()
 function state(m){
 mode=m
+$('mixer').hidden=m==='race'||m==='count'
+if(m==='count'){beat=0;wasAir=wasBoost=false;prevGear=0}
+if(m==='finish')[392,494,587,784].forEach((f,i)=>fx('triangle',f,f,.75,.43,i*.13))
 document.body.classList.toggle('lobby',m==='menu')
 $('poster').hidden=m!=='menu'
 $('garage').textContent=m==='menu'?'GARAGE  /  '+builds[choice].name:'GARAGE'
@@ -359,6 +457,7 @@ function pauseGame(){if(mode==="race"){keys={};document.querySelectorAll(".held"
 $('pause').onclick=pauseGame
 const key=e=>({KeyW:'ArrowUp',KeyA:'ArrowLeft',KeyS:'ArrowDown',KeyD:'ArrowRight',ShiftLeft:'Space'}[e.code]||e.code)
 onkeydown=e=>{
+if(e.target===$('volume')&&mode!=='race'&&e.code.startsWith('Arrow'))return
 let k=key(e)
 if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'].includes(k))e.preventDefault()
 if(e.repeat)return
@@ -372,7 +471,9 @@ b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);tap(b.dataset.k);keys[b.dat
 b.onlostpointercapture=()=>{keys[b.dataset.k]=false;b.classList.remove('held')}}
 function drive(dt){
 if(mode==='count'){
-count-=dt;$('msg').innerHTML=Math.ceil(count)+'<small>AUTO GAS • DOUBLE TAP NITRO</small>'
+count-=dt
+if(beat!==Math.ceil(count)){beat=Math.ceil(count);fx('triangle',beat?550:1100,beat?550:1100,beat?.35:.8,.44)}
+$('msg').innerHTML=Math.ceil(count)+'<small>AUTO GAS • DOUBLE TAP NITRO</small>'
 if(count<=0){state('race');v=14} }
 if(mode==='race'){
 t+=dt;hit-=dt
@@ -401,18 +502,19 @@ for(let o of cars){
 o.z+=dt*Math.min(14+t*11,o.speed+2*sin(t+o.i))
 o.x=(o.i%2?1:-1)*(2.35+1.35*sin(t*.73+o.i*4))
 if(!air&&!over&&hit<=0&&abs(o.z-z)<4&&abs(o.x-x)<2.12){
-hit=.65;v*=.69;x+=x>o.x?.95:-.95;o.z+=5}}
+impact(1);hit=.65;v*=.69;x+=x>o.x?.95:-.95;o.z+=5}}
 $('msg').textContent=t<.8?'GO!':off?'OFF ROAD':''
 if(z>=3200){
 state('finish');boost=drift=false;over=burst=air=0
 let best=t;try{best=Math.min(t,Number(localStorage.tideTime)||Infinity);localStorage.tideTime=best}catch{}
 $('msg').innerHTML=(rank()===1?'YOU WIN!':'FINISH • '+rank()+'/8')+'<small>'+t.toFixed(2)+' s &nbsp; BEST '+best.toFixed(2)+' s</small><small>'+jumps+' JUMPS · '+Math.round(driftMeters)+' M DRIFT</small>'}}
 if(mode!=='menu')$('hud').innerHTML=rank()+'/8 &nbsp; '+Math.round(v*3.6)+' <small style="display:inline">KM/H</small><small>'+Math.min(3.2,z/1000).toFixed(2)+' / 3.20 KM • '+t.toFixed(1)+' s</small><small>NITRO <progress max="1" value="'+n+'"></progress></small><small style="color:#61faff">'+guide()+'</small>'
-if(audio){gain.gain.value=mode==='race'&&!mute?.095:0;osc.frequency.value=48+v*1.8+(v%20)*3}}
+}
 function rank(){return 1+cars.filter(o=>o.z>z).length}
 let last=performance.now()
 function loop(now){let dt=Math.min(.08,(now-last)/1000);last=now
-if(mode==="race"||mode==="count")drive(dt);else if(audio)gain.gain.value=0
+if(mode==="race"||mode==="count")drive(dt)
+mix()
 draw();requestAnimationFrame(loop)}
 onresize=resize;resize();asphalt();Promise.all([sea.decode(),coupe.decode()]).then(()=>{prepareFleet();requestAnimationFrame(loop)})
 </script></html>

@@ -1,11 +1,14 @@
 # Turbo Tide
 
-Race seven rivals across the 3.2 km Pacific Sprint. Stay on the asphalt and time your six seconds of nitro to pass the front car.
+[Race the latest build](https://raw.githack.com/pavan20006/turbo-tide/main/index.html) or download and open `index.html` offline.
 
-Download and open `index.html` in a modern browser. All graphics, audio and game logic are included in the file.
+Race seven rivals on the 3.2 km Pacific Sprint. The garage offers three setups for the same coupe. Rush GT launches quickly, Volt R turns sharply and Sol RS has the highest cruising speed.
 
-Click **Start Race**, then hold ↑ to accelerate. Steer with ← and →, brake with ↓ and hold Space for nitro. Press P to pause or resume. On a phone, use the on-screen controls.
+## Controls
 
-## Boost pads
+The car accelerates automatically. Use the arrow keys or A and D to steer, and Down or S to brake. Press P to pause. Phones have on-screen controls.
 
-Follow the cyan lane and distance cue under the nitro gauge. Drive over the glowing arrows to get a 1.6-second speed burst and restore 25% of the nitro tank. Brake to cancel the burst. There are 13 pads along the course.
+- Hold X or Drift while steering at speed to slide and refill nitro.
+- Hold Space or Nitro for a speed boost. Double-tap with at least 48% charge for 2.1 seconds of overdrive and collision protection.
+- Follow the lane cues to 13 blue pads. Each gives a 1.6-second burst and restores 25% nitro.
+- Take the six pink ramps above 101 km/h to jump over rivals and recover 30% nitro.

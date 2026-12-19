@@ -139,17 +139,28 @@ footer{font-size:12px}
 @media(max-width:800px){#graphics{top:calc(3.4vh + 44px);height:27px;font-size:10px}}
 @media(max-height:480px){#graphics{top:3.4vh;left:35vw}#title{top:21%}}
 @media(max-aspect-ratio:1/1){#title{top:max(15%,104px)}}
+#modes{position:absolute;right:4%;bottom:calc(15% + clamp(66px,11vh,110px) + 16px);z-index:3;display:flex;gap:4px;transform:skew(-6deg)}
+#modes button{height:36px;border-radius:4px;padding:0 16px;font:italic 900 12px Arial;letter-spacing:.4px;background:#061622e8}
+#modes [aria-pressed=true]{background:#6df5ff;color:#061622;border-color:#99fdff}
+body:not(.lobby) #modes,.showroom #modes{display:none}
+#camera[aria-pressed=true]{color:#6df5ff;border-color:#6df5ff}
+.solo #place{font-size:15px;font-variant-numeric:tabular-nums}
+.solo #stats em:first-of-type,.solo #rail i:not(#dot0){display:none}
+.solo #dot0{background:#73faff;z-index:2}
+@media(max-aspect-ratio:1/1){#modes{bottom:calc(36% + 12px);right:5%}#modes button{height:31px;font-size:11px}}
+@media(max-height:520px){#modes{bottom:calc(16% + 74px)}}
+@media(max-width:460px){nav{gap:3px}nav button{min-width:32px;padding:2px;height:34px}.solo #place{font-size:12px}.solo #speed{margin-left:6px}}
 </style>
 <body class=lobby><canvas id=world></canvas><canvas id=c></canvas><div id=poster></div><div id=models hidden></div>
 <div id=title>TURBO<span>TIDE</span></div><button id=graphics disabled>LOADING</button><header id=info><div id=flag></div><div><b id=eventName>PACIFIC SPRINT</b><small id=distance>3.2 KM • 8 DRIVERS</small></div></header>
-<nav><button id=pause hidden aria-label="Pause"></button><button id=sound aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M2 9H6L12 4V20L6 15H2Z"/><path id=waves fill=none stroke=currentColor stroke-width=2 d="M15 8Q19 12 15 16M18 5Q25 12 18 19"/></svg></button><button id=full aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 3H10V6H6V10H3ZM21 3H14V6H18V10H21ZM3 21H10V18H6V14H3ZM21 21H14V18H18V14H21Z"/></svg></button><label id=mixer><input id=volume aria-label="Game volume" type=range min=0 max=100 value=85><output for=volume id=level>85%</output></label></nav>
+<nav><button id=camera hidden title="Bumper camera (C)" aria-label="Bumper camera"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 6h5l2-3h6l2 3h5v15H2ZM12 8a5 5 0 1 0 .01 0M12 10a3 3 0 1 0 .01 0"/></svg></button><button id=pause hidden aria-label="Pause"></button><button id=sound aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M2 9H6L12 4V20L6 15H2Z"/><path id=waves fill=none stroke=currentColor stroke-width=2 d="M15 8Q19 12 15 16M18 5Q25 12 18 19"/></svg></button><button id=full aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 3H10V6H6V10H3ZM21 3H14V6H18V10H21ZM3 21H10V18H6V14H3ZM21 21H14V18H18V14H21Z"/></svg></button><label id=mixer><input id=volume aria-label="Game volume" type=range min=0 max=100 value=85><output for=volume id=level>85%</output></label></nav>
 <div id=hud hidden>
 <div id=stats><strong id=place></strong><em>/8</em> <strong id=speed></strong> <em>KM/H</em></div>
 <div id=fuel><div id=charge></div></div>
 <div id=cue></div>
 <div id=course><div><b id=route></b> <span id=timer></span> <b id=remaining></b></div>
 <div id=rail><div id=runner></div><i id=dot0></i><i id=dot1></i><i id=dot2></i><i id=dot3></i><i id=dot4></i><i id=dot5></i><i id=dot6></i></div></div></div>
-<div id=tracks><button></button><button></button><button></button><button id=cupBtn><svg viewBox="0 0 24 24"><path d="M5 2h14v2h4v3q0 6-6 6l-3 3v3h4v3H6v-3h4v-3l-3-3Q1 13 1 7V4h4zM5 6H3q0 4 3 5zM19 6l-1 5q3-1 3-5z" fill-rule="evenodd"/></svg>Turbo Cup<small>3 RACES</small></button></div><div id=msg></div>
+<div id=modes><button id=pack>RACE</button><button id=solo>TIME TRIAL</button></div><div id=tracks><button></button><button></button><button></button><button id=cupBtn><svg viewBox="0 0 24 24"><path d="M5 2h14v2h4v3q0 6-6 6l-3 3v3h4v3H6v-3h4v-3l-3-3Q1 13 1 7V4h4zM5 6H3q0 4 3 5zM19 6l-1 5q3-1 3-5z" fill-rule="evenodd"/></svg>Turbo Cup<small>3 RACES</small></button></div><div id=msg></div>
 <main id=menu><button id=start>START RACE &nbsp;❯❯</button><button id=garage>GARAGE</button></main>
 <footer id=help><span><kbd>←</kbd><kbd>→</kbd> Steer</span><span><kbd>X</kbd> + steer to drift</span><span><kbd>↓</kbd> Brake</span><span><kbd>Space</kbd> Nitro · Double tap for overdrive</span></footer>
 <div id=touch hidden>
@@ -227,17 +238,77 @@ const events=[
 let track=0,cup=false,scores=[],resultOrder=[],course=events[0],draft=0
 const drivers=['Rio','Jett','Max','Sky','Nova','Kai','Ash','You']
 const points=[15,12,10,8,6,4,2,1]
+// Store samples by distance so each course has a fixed storage budget.
+let trial=false,lowCam=false,recording=[],ghost=null,ghostPos=null,delta=0
+const personal=[],spacing=4
+for(let i=0;i<3;i++){
+ try{
+  const data=JSON.parse(localStorage['tideTrial'+i])
+  if(data.length===events[i].length/spacing+1&&data.every((p,k)=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)&&(!k||p[0]>data[k-1][0])))personal[i]=data
+ }catch{}
+}
+try{lowCam=localStorage.tideLow==='1'}catch{}
+function switchCam(){
+ lowCam=!lowCam
+ $('camera').setAttribute('aria-pressed',lowCam)
+ try{localStorage.tideLow=lowCam?'1':'0'}catch{}
+}
+$('camera').onclick=switchCam
+$('camera').setAttribute('aria-pressed',lowCam)
+$('solo').onclick=()=>{trial=true;choose(track)}
+$('pack').onclick=()=>{trial=false;choose(track)}
+function sampleTrial(){
+ const d=recording.length*spacing
+ if(z>=d&&v>0){
+  let y=air?2.8*4*(air/1.38)*(1-air/1.38)+.83*air/1.38:0
+  for(let m=d;m<=Math.min(z,course.length);m+=spacing)
+   recording.push([Math.round((t-(z-m)/v)*1000),Math.round(x*100),Math.round(y*100)])
+ }
+ if(!ghost)return
+ const now=t*1000
+ const k=Math.min(ghost.length-2,Math.floor(z/spacing)),frac=Math.min(1,z/spacing-k)
+ delta=(now-(ghost[k][0]+frac*(ghost[k+1][0]-ghost[k][0])))/1000
+ let a=0,b=ghost.length-1
+ while(b-a>1){
+  const m=(a+b)>>1
+  if(ghost[m][0]<=now)a=m
+  else b=m
+ }
+ const f=Math.min(1,(now-ghost[a][0])/(ghost[b][0]-ghost[a][0]))
+ const coord=j=>(ghost[a][j]+f*(ghost[b][j]-ghost[a][j]))/100
+ ghostPos={z:(a+f)*spacing,x:coord(1),y:coord(2)}
+}
+function trialResults(){
+ const time=recording.at(-1)[0],prior=ghost?.at(-1)[0]
+ const faster=!prior||time<prior
+ let stored=true
+ if(faster){
+  personal[track]=recording
+  try{localStorage['tideTrial'+track]=JSON.stringify(recording)}catch{stored=false}
+ }
+ $('msg').innerHTML='<section id=results><small>TIME TRIAL • '+course.name.toUpperCase()+'</small>'+
+ (!prior?'FIRST RUN':faster?'NEW BEST':'FINISH')+'<small>'+(time/1000).toFixed(3)+' s'+
+ (prior?' &nbsp; '+(time>prior?'+':'')+((time-prior)/1000).toFixed(3)+' s':'')+'</small><small>'+
+ (stored?'BEST '+(personal[track].at(-1)[0]/1000).toFixed(3)+' s':'BEST SAVED FOR THIS SESSION')+'</small></section>'
+ $('start').textContent='RACE GHOST ❯'
+}
+
 function bestTime(i){
+ if(trial)return personal[i]?personal[i].at(-1)[0]/1000:Infinity
  try{return +localStorage[i?'tideTime'+i:'tideTime']||Infinity}catch{return Infinity}
 }
 function choose(i){
  cup=i===3
+ if(cup)trial=false
+ $('pack').setAttribute('aria-pressed',!trial&&!cup)
+ $('solo').setAttribute('aria-pressed',trial)
+ document.body.classList.toggle('solo',trial)
  track=cup?0:i
  course=events[track]
  document.documentElement.style.setProperty('--accent',course.accent)
  $('eventName').textContent=cup?'TURBO CUP':course.name.toUpperCase()
- $('distance').textContent=(cup?'3 RACES • 9.5 KM':course.length/1000+' KM • 8 DRIVERS')
- $('start').innerHTML=(cup?'START CUP':'START RACE')+' &nbsp;❯❯'
+ $('distance').textContent=(cup?'3 RACES • 9.5 KM':course.length/1000+(trial?' KM • SOLO':' KM • 8 DRIVERS'))
+ $('start').innerHTML=(cup?'START CUP':trial?'START TRIAL':'START RACE')+' &nbsp;❯❯'
  for(let j=0;j<4;j++){
   const b=$('tracks').children[j],e=events[j]
   b.setAttribute('aria-pressed',i===j)
@@ -258,6 +329,7 @@ function setupTrack(){
  towers=[[53,156,685,788,1370,1473,2160,2263,2940,3043],[408,528,1550,1670,2360,2480],[96,198,580,690,1210,1320,1820,1930,2510,2620,3300,3410]][track]
 }
 function finishRace(){
+ if(trial)return trialResults()
  const best=Math.min(t,bestTime(track))
  try{localStorage[track?'tideTime'+track:'tideTime']=best}catch{}
  const order=[...cars,{i:7,z,finished:t-(z-course.length)/Math.max(1,v)}].sort((a,b)=>a.finished&&b.finished?a.finished-b.finished:b.z-a.z).map(o=>o.i)
@@ -273,7 +345,10 @@ function finishRace(){
  $('start').textContent=cup?(final?'REPLAY CUP':'NEXT RACE ❯'):'RACE AGAIN'
 }
 function updateDash(){
- $('place').textContent=rank()
+ $('place').textContent=trial?(ghost?(delta>0?'+':'')+delta.toFixed(2)+'s':'SOLO'):rank()
+ $('place').style.color=trial&&ghost?(delta>0?'#ff967c':'#75ffca'):''
+ $('dot0').hidden=trial&&!ghost
+ if(trial&&ghost)$('dot0').style.left=((ghostPos?.z||0)/course.length*100)+'%'
  $('speed').textContent=Math.round(v*3.6)
  $('timer').textContent=t.toFixed(1)+' s'
  $('charge').style.width=(n*100)+'%'
@@ -497,7 +572,7 @@ function showGarage(open){
  selectBuild(choice)
 }
 $('garage').onclick=()=>{
- if(mode!=='menu'){choose(cup?3:track);setupTrack();ramp=0;cars=[];x=z=v=steer=air=slide=over=burst=nextPad=0;boost=drift=false;keys={};state('menu');showGarage(false)}
+ if(mode!=='menu'){choose(cup?3:track);setupTrack();ramp=0;cars=[];x=z=v=steer=air=slide=over=burst=nextPad=0;boost=drift=false;keys={};ghostPos=null;state('menu');showGarage(false)}
  else showGarage(!garage)
 }
 selectBuild(choice)
@@ -720,6 +795,11 @@ function makeWorld(){
  }
  const vehicles=Array.from({length:8},(_,i)=>vehicle(i))
 
+ const phantom=vehicles[7].body.clone()
+ const ghostPaint=solid(0x4cf9ff,{opacity:.36,transparent:true,depthWrite:false,side:T.FrontSide,emissive:0x124666})
+ phantom.children.forEach(m=>m.material=ghostPaint)
+ const marker=new T.Sprite(new T.SpriteMaterial({map:label('BEST','#053945','#81fbff').map,depthWrite:false}))
+ scene.add(phantom,marker)
  const asphaltTex=tex(tar);asphaltTex.wrapT=asphaltTex.wrapS=T.RepeatWrapping;asphaltTex.anisotropy=4
  const road=solid(0xffffff,{map:asphaltTex,specular:0x15171c,shininess:18})
  const basicShadow=basic(0x0c141c,{map:soft,transparent:true,opacity:.52,depthWrite:false})
@@ -884,6 +964,19 @@ function makeWorld(){
   }
   for(const o of cars)position(o.i,o.z,o.x,o.color)
   position(7,z,x,paintOptions[choice])
+  phantom.visible=!!ghostPos&&ghostPos.z>z-2&&ghostPos.z<z+220
+  marker.visible=phantom.visible&&ghostPos.z-z>6
+  if(marker.visible){
+   const w=Math.max(1.6,(ghostPos.z-z)*.09)
+   marker.position.copy(path(ghostPos.z,ghostPos.x,ghostPos.y+1.95+w*.14))
+   marker.scale.set(w,w*.25,1)
+  }
+  if(phantom.visible){
+   const o=ghostPos
+   phantom.position.copy(path(o.z,o.x,o.y))
+   phantom.rotation.set(slope(o.z),yaw(o.z),0,'YXZ')
+   ghostPaint.opacity=Math.min(.38,.045*Math.hypot(o.z-z,o.x-x))
+  }
   zoom+=((boost?1:0)-zoom)*.095
   const dist=(narrow?10:7.65)+zoom*.65
   cam.fov=(narrow?64:52)+zoom*6+v*.027
@@ -894,6 +987,12 @@ function makeWorld(){
    cam.position.copy(base).add(V(R*sin(angle+a),narrow?3.1:1.74,R*cos(angle+a)))
    cam.lookAt(base.clone().add(V(0,narrow?1.88:1.13,0)))
    cam.fov=44
+  }else if(lowCam){
+   vehicles[7].car.visible=vehicles[7].shadow.visible=false
+   cam.position.copy(path(z+2,x,1.05+carY))
+   cam.lookAt(path(z+19,x*.94,1+carY*.6))
+   cam.fov=(narrow?76:65)+zoom*8
+   cam.rotateZ(-steer*.035)
   }else{
    const back=V(steer*.52,0,dist).applyAxisAngle(V(0,1,0),a)
    cam.position.copy(base).add(back)
@@ -919,6 +1018,7 @@ function startGraphics(){
   $('graphics').disabled=!available
   $('graphics').textContent=render3D?'3D  /  HIGH':'2D  /  LITE'
   $('world').hidden=!render3D
+  $('camera').hidden=!render3D||mode!=='race'
   if(render3D)ctx.clearRect(0,0,W,400)
  }
  let prefer=true
@@ -946,6 +1046,17 @@ function draw(){
  drawRoad()
  drawPad()
  drawRamp()
+ if(ghostPos&&ghostPos.z>=z){
+  const d=ghostPos.z-z,f=8/(d+8)
+  if(d>6&&d<200){
+   ctx.save();ctx.fillStyle='#91faff';ctx.textAlign='center';ctx.font='bold 8px Arial'
+   ctx.fillText('BEST',center(d)+45*f*ghostPos.x*F,H+(120-ghostPos.y*45)*f-62*f*F-4)
+   ctx.restore()
+  }
+  ctx.save();ctx.globalAlpha=.42
+  car(center(d)+45*f*ghostPos.x*F,H+(120-ghostPos.y*45)*f,f*F,0)
+  ctx.restore()
+ }
  for(let o of cars.slice().sort((a,b)=>b.z-a.z)){
  let d=o.z-z;if(d<-4||d>430)continue
  let f=8/(d+8);car(center(d)+45*f*o.x*F,H+120*f,f*F,o.i)}
@@ -1080,6 +1191,7 @@ function mix(){
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()
 function state(m){
 mode=m
+$('camera').hidden=!render3D||m!=='race'
 $('graphics').hidden=m!=='menu'&&m!=='pause'
 $('mixer').hidden=m==='race'||m==='count'
 if(m==='count'){beat=0;wasAir=wasBoost=false;prevGear=0;shiftAt=-1}
@@ -1104,7 +1216,8 @@ draft=0;setupTrack()
 showGarage(false)
 ramp=air=slide=over=jumps=driftMeters=0;lastTap=-2;drift=false
 nextPad=burst=z=x=v=t=hit=steer=0;n=1;boost=false;count=3
-cars=['#39caff','#ffd034','#48ebb6','#aa77ff','#ff8941','#61a3ff','#fffdea'].map((color,i)=>({color,x:i%2?2.65:-2.65,z:9+i*10,speed:44+((i+track*2)%7)*2.5,i}))
+recording=[[0,0,0]];ghost=trial?personal[track]:null;ghostPos=null;delta=0
+cars=trial?[]:['#39caff','#ffd034','#48ebb6','#aa77ff','#ff8941','#61a3ff','#fffdea'].map((color,i)=>({color,x:i%2?2.65:-2.65,z:9+i*10,speed:44+((i+track*2)%7)*2.5,i}))
 state('count')}
 $('start').onclick=begin
 function pauseGame(){if(mode==="race"){keys={};document.querySelectorAll(".held").forEach(b=>b.classList.remove("held"));state('pause')}else if(mode==='pause')begin()}
@@ -1115,6 +1228,7 @@ if(e.target===$('volume')&&mode!=='race'&&e.code.startsWith('Arrow'))return
 let k=key(e)
 if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'].includes(k))e.preventDefault()
 if(e.repeat)return
+if(k==='KeyC'&&render3D&&mode==='race')switchCam()
 tap(k);keys[k]=true
 if(['Enter','Space','ArrowUp'].includes(k)&&['menu','finish'].includes(mode))begin()
 if(k==='Escape'||k==='KeyP')pauseGame()}
@@ -1127,7 +1241,7 @@ function drive(dt){
 if(mode==='count'){
 count-=dt
 if(beat!==Math.ceil(count)){beat=Math.ceil(count);fx('triangle',beat?550:1100,beat?550:1100,beat?.35:.8,.44)}
-$('msg').innerHTML=Math.ceil(count)+'<small>'+course.name.toUpperCase()+' • '+(course.length/1000)+' KM</small><small>AUTO GAS • DOUBLE TAP NITRO</small>'
+$('msg').innerHTML=Math.ceil(count)+'<small>'+course.name.toUpperCase()+' • '+(course.length/1000)+' KM</small><small>'+(trial?(ghost?'BEAT YOUR GHOST':'SET YOUR FIRST TIME'):'AUTO GAS • DOUBLE TAP NITRO')+'</small>'
 if(count<=0){state('race');v=14} }
 if(mode==='race'){
 t+=dt;hit-=dt
@@ -1151,6 +1265,7 @@ let curve=bend(z+1)+bend(z-1)-2*bend(z)
 x=Math.max(-4.82,Math.min(4.82,x+dt*(steer*build.grip*(drift?.76:air?.55:1)*Math.min(1,v/18)-curve*v*v*.075*Math.min(1,z/120))))
 z+=dt*v
 launch()
+if(trial)sampleTrial()
 collectPad()
 for(let o of cars){
 o.z+=dt*Math.min(14+t*11,o.speed+2*sin(t+o.i))

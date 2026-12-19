@@ -41,3 +41,9 @@ Drive 5–22 metres behind a rival above 108 km/h to recharge nitro in their sli
 Use **3D / HIGH** on the title or pause screen for the WebGL 2 chase camera, modeled cars, elevated roads and trackside scenery. Tap that button to switch to **2D / LITE** if the frame rate drops. Browsers without WebGL 2 start in Lite mode. Your browser remembers the selection when local storage is available.
 
 The single HTML file includes Three.js r160 and its MIT license. The distant scenery uses panoramic images.
+
+## Time Trial and bumper camera
+
+Select **Time Trial**, choose a course and finish a solo run. Next time, a cyan ghost replays your best run on that course. A green negative time means you are ahead. A red positive time means you are behind. Ghosts are stored locally in this browser, separately from race records.
+
+In **3D / HIGH**, tap the camera icon during a race or press **C** to switch between the chase and bumper cameras.

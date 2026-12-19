@@ -35,3 +35,9 @@ Select a course on the title screen for a single race, or select **Turbo Cup** a
 Finishing positions earn 15, 12, 10, 8, 6, 4, 2 or 1 point. Ties go to the better finisher in the latest round. Returning to the menu ends the cup. The browser saves your best time for each course.
 
 Drive 5–22 metres behind a rival above 108 km/h to recharge nitro in their slipstream. The cyan bar under your speed shows your charge. White dots on the course bar show rivals.
+
+## Graphics
+
+Use **3D / HIGH** on the title or pause screen for the WebGL 2 chase camera, modeled cars, elevated roads and trackside scenery. Tap that button to switch to **2D / LITE** if the frame rate drops. Browsers without WebGL 2 start in Lite mode. Your browser remembers the selection when local storage is available.
+
+The single HTML file includes Three.js r160 and its MIT license. The distant scenery uses panoramic images.
